@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tradutor Morse IoT</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px 16px;
+    }
+
+    /* Proporcao de aplicativo mobile */
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.1);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #38bdf8;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    .card {
+      background-color: #1e293b;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    /* Visor com traduçao em andamento */
+    .visor {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 1.85rem;
+      font-weight: bold;
+      color: #4ade80;
+      min-height: 64px;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .visor.vazio {
+      color: #64748b;
+      font-size: 1.1rem;
+      font-weight: normal;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 10px;
+      height: 1.6rem;
+      background-color: #4ade80;
+      vertical-align: middle;
+      margin-left: 4px;
+      animation: blink 1s step-end infinite;
+    }
+
+    /* Lista do histórico */
+    .historico-lista {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .historico-item {
+      background-color: #0f172a;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border-left: 3px solid #38bdf8;
+    }
+
+    .historico-device {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .historico-texto {
+      font-size: 1.05rem;
+      color: #f1f5f9;
+      word-break: break-word;
+    }
+
+    .historico-vazio {
+      color: #64748b;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 16px 0;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header>
+      <h1>Tradutor de Codigo Morse IoT</h1>
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        <span id="status-texto">Conectado</span>
+      </div>
+    </header>
+
+    <!-- Area com as frase sendo recebida em tempo real -->
+    <section class="card">
+      <span class="card-label">Recebendo agora</span>
+      <div id="visor-atual" class="visor vazio">Aguardando sinal...</div>
+    </section>
+
+    
+    <!-- Area com historico de frases finalizadas -->
+    <section class="card">
+      <span class="card-label">Frases traduzidas</span>
+      <ul id="lista-historico" class="historico-lista">
+        <li class="historico-vazio">Nenhuma frase finalizada ainda.</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    async function atualizarTela() {
+      const statusTexto = document.getElementById("status-texto");
+
+      try {
+        const resposta = await fetch("/phrases");
+        const dados = await resposta.json();
+
+        statusTexto.innerText = "Ao vivo";
+
+        // Pega todos os textos ativos em "em andamento" 
+        const textosAtivos = Object.values(dados["em andamento"]).filter(t => t.length > 0);
+        const visor = document.getElementById("visor-atual");
+
+        if (textosAtivos.length > 0) {
+          visor.classList.remove("vazio");
+          visor.innerHTML = `${textosAtivos.join(" | ")}<span class="cursor"></span>`;
+        } else {
+          visor.classList.add("vazio");
+          visor.innerText = "Aguardando sinal...";
+        }
+
+        // Atualiza a lista de frases finalizadas 
+        const lista = document.getElementById("lista-historico");
+        lista.innerHTML = "";
+
+        if (!dados.finalizadas || dados.finalizadas.length === 0) {
+          lista.innerHTML = '<li class="historico-vazio">Nenhuma frase finalizada ainda.</li>';
+          return;
+        }
+
+        const recentes = [...dados.finalizadas].reverse();
+        recentes.forEach(item => {
+          const li = document.createElement("li");
+          li.className = "historico-item";
+
+          const deviceDiv = document.createElement("div");
+          deviceDiv.className = "historico-device";
+          deviceDiv.innerText = `Dispositivo: ${item.device_id}`;
+
+          const fraseDiv = document.createElement("div");
+          fraseDiv.className = "historico-texto";
+          fraseDiv.innerText = item.frase;
+
+          li.appendChild(deviceDiv);
+          li.appendChild(fraseDiv);
+          lista.appendChild(li);
+        });
+
+      } catch (erro) {
+        statusTexto.innerText = "Desconectado";
+      }
+    }
+
+    // Atualiza ao abrir e repete a cada 0.5 segundo
+    atualizarTela();
+    setInterval(atualizarTela, 500);
+  </script>
+
+</body>
+</html>
