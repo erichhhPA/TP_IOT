@@ -79,7 +79,7 @@
       display: block;
     }
 
-    /* Visor com traduçao em andamento */
+    /* Visor da mensagem recebida */
     .visor {
       font-family: "Courier New", Courier, monospace;
       font-size: 1.85rem;
@@ -106,42 +106,6 @@
       animation: blink 1s step-end infinite;
     }
 
-    /* Lista do histórico */
-    .historico-lista {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 360px;
-      overflow-y: auto;
-    }
-
-    .historico-item {
-      background-color: #0f172a;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border-left: 3px solid #38bdf8;
-    }
-
-    .historico-device {
-      font-size: 0.72rem;
-      color: #94a3b8;
-      margin-bottom: 4px;
-    }
-
-    .historico-texto {
-      font-size: 1.05rem;
-      color: #f1f5f9;
-      word-break: break-word;
-    }
-
-    .historico-vazio {
-      color: #64748b;
-      font-size: 0.9rem;
-      text-align: center;
-      padding: 16px 0;
-    }
-
     @keyframes blink {
       50% { opacity: 0; }
     }
@@ -163,20 +127,12 @@
       </div>
     </header>
 
-    <!-- Area com as frase sendo recebida em tempo real -->
+    <!-- Area com a mensagem recebida em tempo real -->
     <section class="card">
-      <span class="card-label">Recebendo agora</span>
+      <span class="card-label">Mensagem recebida</span>
       <div id="visor-atual" class="visor vazio">Aguardando sinal...</div>
     </section>
 
-    
-    <!-- Area com historico de frases finalizadas -->
-    <section class="card">
-      <span class="card-label">Frases traduzidas</span>
-      <ul id="lista-historico" class="historico-lista">
-        <li class="historico-vazio">Nenhuma frase finalizada ainda.</li>
-      </ul>
-    </section>
   </div>
 
   <script>
@@ -184,13 +140,12 @@
       const statusTexto = document.getElementById("status-texto");
 
       try {
-        const resposta = await fetch("/phrases");
+        const resposta = await fetch("/message");
         const dados = await resposta.json();
 
         statusTexto.innerText = "Ao vivo";
 
-        // Pega todos os textos ativos em "em andamento" 
-        const textosAtivos = Object.values(dados["em andamento"]).filter(t => t.length > 0);
+        const textosAtivos = Object.values(dados.recebendo).filter(t => t.length > 0);
         const visor = document.getElementById("visor-atual");
 
         if (textosAtivos.length > 0) {
@@ -200,33 +155,6 @@
           visor.classList.add("vazio");
           visor.innerText = "Aguardando sinal...";
         }
-
-        // Atualiza a lista de frases finalizadas 
-        const lista = document.getElementById("lista-historico");
-        lista.innerHTML = "";
-
-        if (!dados.finalizadas || dados.finalizadas.length === 0) {
-          lista.innerHTML = '<li class="historico-vazio">Nenhuma frase finalizada ainda.</li>';
-          return;
-        }
-
-        const recentes = [...dados.finalizadas].reverse();
-        recentes.forEach(item => {
-          const li = document.createElement("li");
-          li.className = "historico-item";
-
-          const deviceDiv = document.createElement("div");
-          deviceDiv.className = "historico-device";
-          deviceDiv.innerText = `Dispositivo: ${item.device_id}`;
-
-          const fraseDiv = document.createElement("div");
-          fraseDiv.className = "historico-texto";
-          fraseDiv.innerText = item.frase;
-
-          li.appendChild(deviceDiv);
-          li.appendChild(fraseDiv);
-          lista.appendChild(li);
-        });
 
       } catch (erro) {
         statusTexto.innerText = "Desconectado";

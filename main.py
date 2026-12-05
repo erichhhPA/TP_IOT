@@ -18,11 +18,10 @@ MORSE_DICT = {
 }
 
 buffers: dict[str, str] = {}
-completed_phrases: list[dict] = []
 
 class MorsePayLoad(BaseModel):
     device_id : str
-    type : Literal["letter", "space", "commit"]
+    type : Literal["letter", "space"]
     morse : Optional[str] = ""
 
 
@@ -53,17 +52,9 @@ def morse(payload: MorsePayLoad):
             buffers[dev_id] += " "
         return {"current_buffer": buffers[dev_id]}
     
-    elif payload.type == "commit":
-        final_phrase = buffers[dev_id].strip()
-        if final_phrase:
-            completed_phrases.append({"device_id": dev_id, "frase": final_phrase})
-            
-        buffers[dev_id] = ""
-        return{"status": "finalizada", "final_phrase": final_phrase}
-
-@app.get("/phrases")
-def get_phrases():
-    return {"em andamento": buffers, "finalizadas": completed_phrases}
+@app.get("/message")
+def get_message():
+    return {"recebendo": buffers}
 
 @app.get("/")
 def home():

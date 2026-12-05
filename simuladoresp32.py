@@ -35,12 +35,10 @@ def simular_envio_frase(frase: str):
             print(f"Enviado '{morse_code}' ({char}) -> Buffer atual: '{res['current_buffer']}'")
         time.sleep(0.5)  # Simula o intervalo humano entre letras
 
-    # Envia comando de fim de frase
-    res = requests.post(f"{API_URL}/morse", json={"device_id": DEVICE_ID, "type": "commit"}).json()
-    print(f"[FINALIZADO] Frase registrada: '{res['final_phrase']}'")
+    print("Mensagem recebida pela API.")
 
 
 if __name__ == "__main__":
     simular_envio_frase("estou testando essa jossa aqui")
-    print("\nConsultando histórico na API:")
-    print(requests.get(f"{API_URL}/phrases").json())
+    print("\nConsultando mensagem recebida na API:")
+    print(requests.get(f"{API_URL}/message").json())
